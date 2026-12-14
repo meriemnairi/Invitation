@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-const weddingDate = new Date("2026-08-01T18:00:00");
+const weddingDate = new Date("2027-06-12T18:00:00");
 
 const getTimeLeft = () => {
   const difference = weddingDate.getTime() - Date.now();
@@ -60,7 +60,7 @@ type Language = "en" | "fr";
 const translations = {
   en: {
     heroSubtitle: "We are getting married",
-    heroDate: "AUGUST 1, 2026, 6:00 PM",
+    heroDate: "JUNE 12, 2027, 6:00 PM",
     countdownHeading: "Countdown",
     countdownLabels: ["days", "hours", "minutes"],
     countdownNote:
@@ -73,9 +73,9 @@ const translations = {
     detailsHeading: "Details",
     locationLabel: "Location",
     dateLabel: "Date",
-    locationTitle: "Secret Garden",
-    locationSubtitle: "Dar Bouraoui",
-    dateText: ["August 1, 2026", "From 6:00 PM to 9:00 PM"],
+    locationTitle: "Rose Garden Hall",
+    locationSubtitle: "Example District",
+    dateText: ["June 12, 2027", "From 6:00 PM to 9:00 PM"],
     programHeading: "Program",
     programItems: [
       { time: "18:00", title: "Welcoming Our Guests" },
@@ -85,7 +85,7 @@ const translations = {
     ],
     giftText:
       "Your presence on our special day is the greatest gift we could ask for.",
-    footerText: "© 2026 Hichem & Oumayma • All rights reserved",
+    footerText: "© 2027 Alex & Jamie • All rights reserved",
     muteLabel: "Mute music",
     unmuteLabel: "Unmute music",
     languageLabel: "Language",
@@ -94,7 +94,7 @@ const translations = {
   },
   fr: {
     heroSubtitle: "Nous nous marions",
-    heroDate: "1 AOÛT 2026, 18:00",
+    heroDate: "12 JUIN 2027, 18:00",
     countdownHeading: "Compte à rebours",
     countdownLabels: ["jours", "heures", "minutes"],
     countdownNote:
@@ -107,9 +107,9 @@ const translations = {
     detailsHeading: "Détails",
     locationLabel: "Lieu",
     dateLabel: "Date",
-    locationTitle: "Secret Garden",
-    locationSubtitle: "Dar Bouraoui",
-    dateText: ["1 août 2026", "De 18:00 à 21:00"],
+    locationTitle: "Rose Garden Hall",
+    locationSubtitle: "Quartier Exemple",
+    dateText: ["12 juin 2027", "De 18:00 à 21:00"],
     programHeading: "Déroulé de la soirée",
     programItems: [
       { time: "18:00", title: "Accueil de nos invités" },
@@ -122,7 +122,7 @@ const translations = {
     ],
     giftText:
       "Votre présence à nos côtés en ce jour si spécial est le plus beau cadeau que nous puissions recevoir.",
-    footerText: "© 2026 Hichem & Oumayma • Tous droits réservés",
+    footerText: "© 2027 Alex & Jamie • Tous droits réservés",
     muteLabel: "Couper le son",
     unmuteLabel: "Réactiver le son",
     languageLabel: "Langue",
@@ -192,10 +192,10 @@ const Invitation = () => {
   const [hasInteracted, setHasInteracted] = useState(false);
   const [language, setLanguage] = useState<Language>("en");
   const [photosAlbumUrl, setPhotosAlbumUrl] = useState(
-    "https://photos.app.goo.gl/eu9gacQ3PGd9p2Hj9",
+    "https://example.com/demo/photos",
   );
   const [videosAlbumUrl, setVideosAlbumUrl] = useState(
-    "https://photos.app.goo.gl/3QwvHpXk1BCkogQp9",
+    "https://example.com/demo/videos",
   );
   const currentCopy = translations[language];
   const [visibleSections, setVisibleSections] = useState<
@@ -345,16 +345,15 @@ const Invitation = () => {
 
   const showTapHint = showAudioHint && !hasInteracted;
 
-  const mapsUrl =
-    "https://www.google.com/maps/place/Dar+Bouraoui+Carthage/@36.8615973,10.3132932,16z/data=!3m1!4b1!4m6!3m5!1s0x12e2b5fe656929fd:0x3129acb730236568!8m2!3d36.861593!4d10.3158681!16s%2Fg%2F11fqtwc768?entry=ttu&g_ep=EgoyMDI2MDYyNC4wIKXMDSoASAFQAw%3D%3D";
+  const mapsUrl = "https://example.com/demo/maps";
   const calendarUrl = [
     "https://www.google.com/calendar/render?action=TEMPLATE",
-    `text=${encodeURIComponent("Wedding of Hichem & Oumayma")}`,
-    "dates=20260731T180000/20260731T210000",
+    `text=${encodeURIComponent("Wedding of Alex & Jamie")}`,
+    "dates=20270612T180000/20270612T210000",
     `details=${encodeURIComponent(
-      "Join us for our wedding celebration at Secret Garden Dar Bouraoui.",
+      "Join us for our wedding celebration at Rose Garden Hall.",
     )}`,
-    `location=${encodeURIComponent("Dar Bouraoui Carthage")}`,
+    `location=${encodeURIComponent("Rose Garden Hall, Example District")}`,
     "sf=true",
     "output=xml",
   ].join("&");
@@ -607,7 +606,7 @@ const Invitation = () => {
                   }}
                   className="couple-names"
                 >
-                  Hichem
+                  Alex
                 </h1>
                 <h1
                   style={{
@@ -625,7 +624,7 @@ const Invitation = () => {
                   }}
                   className="couple-names"
                 >
-                  Oumayma
+                  Jamie
                 </h1>
               </div>
               <p
@@ -636,14 +635,6 @@ const Invitation = () => {
               >
                 {currentCopy.heroDate}
               </p>
-              {/* <div style={styles.heroFooter}>
-                <span style={styles.heroFooterText}>
-                  AUGUST 1, 2026, 6:00 PM
-                </span>
-                <span style={styles.heroFooterText}>
-                  THE SUNROOM AT RIZAL GARDENS
-                </span>
-              </div> */}
             </div>
           </section>
 

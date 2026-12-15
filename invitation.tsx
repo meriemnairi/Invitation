@@ -1,225 +1,681 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-const weddingDate = new Date("2027-06-12T18:00:00");
+/* ───────────── palette (same as the dress code card) ───────────── */
+const palette = [
+  { key: "bordeaux", hex: "#5c0e1b", en: "Bordeaux", fr: "Bordeaux" },
+  { key: "rose", hex: "#b4706d", en: "Dusty rose", fr: "Vieux rose" },
+  { key: "beige", hex: "#d2b59d", en: "Beige", fr: "Beige" },
+  { key: "cream", hex: "#f1e3d3", en: "Cream", fr: "Crème" },
+  { key: "champagne", hex: "#dcc29c", en: "Champagne", fr: "Champagne" },
+  { key: "sage", hex: "#6e7556", en: "Sage green", fr: "Vert sauge" },
+  { key: "mauve", hex: "#8c6168", en: "Mauve", fr: "Mauve" },
+] as const;
+
+/* ────────────────────────────── data ────────────────────────────── */
+const weddingDate = new Date("2027-06-19T17:00:00");
 
 const getTimeLeft = () => {
-  const difference = weddingDate.getTime() - Date.now();
-
-  if (difference <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-  }
-
+  const d = weddingDate.getTime() - Date.now();
+  if (d <= 0) return { days: 0, hours: 0, minutes: 0 };
   return {
-    days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-    minutes: Math.floor((difference / (1000 * 60)) % 60),
-    seconds: Math.floor((difference / 1000) % 60),
+    days: Math.floor(d / 86400000),
+    hours: Math.floor((d / 3600000) % 24),
+    minutes: Math.floor((d / 60000) % 60),
   };
 };
 
 type SectionKey =
-  | "hero"
   | "countdown"
   | "details"
-  | "photo"
   | "program"
+  | "dress"
   | "gift"
-  | "upload"
-  | "footer";
-
+  | "upload";
 const sectionOrder: SectionKey[] = [
-  "hero",
   "countdown",
-  "photo",
   "details",
   "program",
+  "dress",
   "gift",
   "upload",
-  "footer",
 ];
-
-const publicAssets = {
-  heroBackground: "/bg.png",
-  detailBorder: "/border.png",
-  programCake: "/cake.png",
-  // handsPhoto: "/hands.jpg",
-} as const;
-
-const countdownAccent = "#7b4b2f";
-
-const animationConfig = {
-  duration: 1200,
-  easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
-  stagger: 220,
-  heroDuration: 980,
-  heroOffset: 48,
-} as const;
 
 type Language = "en" | "fr";
 
 const translations = {
   en: {
     heroSubtitle: "We are getting married",
-    heroDate: "JUNE 12, 2027, 6:00 PM",
+    heroDate: "JUNE 19, 2027, 5:00 PM",
+    openLabel: "Tap the heart to open",
     countdownHeading: "Countdown",
     countdownLabels: ["days", "hours", "minutes"],
-    countdownNote:
-      "When the countdown ends and the wedding day begins, you can upload your photos and treasured moments from the celebration right here.",
+    detailsHeading: "Details",
+    locationLabel: "Location",
+    dateLabel: "Date",
+    locationTitle: "Starlight Glasshouse",
+    locationSubtitle: "Evermere Bay",
+    dateText: ["June 19, 2027", "From 5:00 PM to 8:00 PM"],
+    mapsButtonLabel: "Google Maps",
+    programHeading: "Program",
+    programItems: [
+      { time: "17:00", title: "Welcome to the Starlight Garden" },
+      { time: "17:30", title: "Vows Beneath the Moonlit Arch" },
+      { time: "18:30", title: "Dinner, Dancing & Enchanted Desserts" },
+      { time: "19:45", title: "A Lantern Send-Off for the Newlyweds" },
+    ],
+    dressKicker: "Wedding",
+    dressHeading: "Dress Code",
+    dressFor: "Ladies",
+    dressTagline: "Same colors, different styles, one beautiful day",
+    giftText:
+      "Your presence on our special day is the greatest gift we could ask for.",
     uploadHeading: "Share your memories",
     uploadDescription:
       "As we celebrate our special day, we'd love to see it through your eyes. Share your favorite photos and cherished memories from the preparations, ceremony, and celebration with us.",
     photosButtonLabel: "Upload photos here",
     videosButtonLabel: "Upload videos here",
-    detailsHeading: "Details",
-    locationLabel: "Location",
-    dateLabel: "Date",
-    locationTitle: "Rose Garden Hall",
-    locationSubtitle: "Example District",
-    dateText: ["June 12, 2027", "From 6:00 PM to 9:00 PM"],
-    programHeading: "Program",
-    programItems: [
-      { time: "18:00", title: "Welcoming Our Guests" },
-      { time: "18:30", title: "The Fatiha & Aqd Ceremony" },
-      { time: "19:30", title: "Celebration & Sweet Delights" },
-      { time: "20:30", title: "Capturing Memories with the Newlyweds" },
-    ],
-    giftText:
-      "Your presence on our special day is the greatest gift we could ask for.",
-    footerText: "© 2027 Alex & Jamie • All rights reserved",
+    footerText: "© 2027 Luna & Orion • All rights reserved",
     muteLabel: "Mute music",
     unmuteLabel: "Unmute music",
+    startMusicLabel: "Tap to start music",
     languageLabel: "Language",
-    mapsButtonLabel: "Google Maps",
-    calendarButtonLabel: "Reminder in calendar",
   },
   fr: {
     heroSubtitle: "Nous nous marions",
-    heroDate: "12 JUIN 2027, 18:00",
+    heroDate: "16 DÉCEMBRE 2026, 18:00",
+    openLabel: "Touchez le cœur pour ouvrir",
     countdownHeading: "Compte à rebours",
     countdownLabels: ["jours", "heures", "minutes"],
-    countdownNote:
-      "Une fois le compte à rebours terminé et le jour J, vous pourrez déposer toutes les photos et moments de la célébration ici.",
+    detailsHeading: "Détails",
+    locationLabel: "Lieu",
+    dateLabel: "Date",
+    locationTitle: "Serre de Starlight",
+    locationSubtitle: "Baie d'Evermere",
+    dateText: ["19 juin 2027", "De 17:00 à 20:00"],
+    mapsButtonLabel: "Google Maps",
+    programHeading: "Déroulé de la soirée",
+    programItems: [
+      { time: "17:00", title: "Bienvenue dans le jardin étoilé" },
+      { time: "17:30", title: "Échange des vœux sous l'arche lunaire" },
+      { time: "18:30", title: "Dîner, danse et douceurs enchantées" },
+      {
+        time: "19:45",
+        title: "Départ aux lanternes pour les jeunes mariés",
+      },
+    ],
+    dressKicker: "Code vestimentaire",
+    dressHeading: "Dress Code",
+    dressFor: "Mesdames",
+    dressTagline: "Mêmes couleurs, styles différents, un seul beau jour",
+    giftText:
+      "Votre présence à nos côtés en ce jour si spécial est le plus beau cadeau que nous puissions recevoir.",
     uploadHeading: "Partagez vos souvenirs",
     uploadDescription:
       "En ce jour si spécial, nous serions heureux de le découvrir à travers vos yeux. Partagez avec nous vos plus belles photos et vos précieux souvenirs des préparatifs, de la cérémonie et de la célébration.",
     photosButtonLabel: "Ajouter les photos ici",
     videosButtonLabel: "Ajouter les vidéos ici",
-    detailsHeading: "Détails",
-    locationLabel: "Lieu",
-    dateLabel: "Date",
-    locationTitle: "Rose Garden Hall",
-    locationSubtitle: "Quartier Exemple",
-    dateText: ["12 juin 2027", "De 18:00 à 21:00"],
-    programHeading: "Déroulé de la soirée",
-    programItems: [
-      { time: "18:00", title: "Accueil de nos invités" },
-      { time: "18:30", title: "Cérémonie de la Fatiha et Akd" },
-      { time: "19:30", title: "Célébration et douceurs" },
-      {
-        time: "20:30",
-        title: "Immortaliser ces précieux instants avec les mariés",
-      },
-    ],
-    giftText:
-      "Votre présence à nos côtés en ce jour si spécial est le plus beau cadeau que nous puissions recevoir.",
-    footerText: "© 2027 Alex & Jamie • Tous droits réservés",
+    footerText: "© 2027 Luna & Orion • Tous droits réservés",
     muteLabel: "Couper le son",
     unmuteLabel: "Réactiver le son",
+    startMusicLabel: "Touchez pour la musique",
     languageLabel: "Langue",
-    mapsButtonLabel: "Google Maps",
-    calendarButtonLabel: "Rappel Calendrier",
   },
 } as const;
 
-const getHeroBackgroundStyle = (stage: number): CSSProperties => ({
-  filter: stage >= 1 ? "blur(0px)" : "blur(16px)",
-  opacity: stage >= 1 ? 1 : 0.92,
-  transition: `filter 2100ms ${animationConfig.easing}, opacity 2100ms ${animationConfig.easing}`,
-});
+const mapsUrl =
+  "https://www.google.com/maps/search/?api=1&query=Starlight+Glasshouse+Evermere+Bay";
 
-const getHeroPartStyle = (
-  stage: number,
-  currentStage: number,
-  delay = 0,
-  variant: "subtitle" | "name" | "date" = "subtitle",
-): CSSProperties => {
-  const isVisible = currentStage >= stage;
-  const duration = 1100;
-  const backgroundClearTime = 2100;
-  const textStartDelay = backgroundClearTime + (stage - 1) * 420;
-  const totalDelay = delay + textStartDelay;
+/* ─────────────────────── the cute envelope ─────────────────────── */
 
-  return {
-    opacity: isVisible ? 1 : 0,
-    transform: "translateY(0) scale(1) rotate(0deg)",
-    filter: isVisible ? "blur(0px)" : "blur(10px)",
-    transition: `opacity ${duration}ms ${animationConfig.easing} ${totalDelay}ms, filter ${duration}ms ${animationConfig.easing} ${totalDelay}ms`,
-    willChange: "opacity, filter",
-  };
+type EnvelopeProps = {
+  subtitle: string;
+  groom: string;
+  bride: string;
+  date: string;
+  openLabel: string;
+  onOpen?: () => void;
 };
 
-const getRevealStyles = (
-  section: SectionKey,
-  visibleSections: Record<SectionKey, boolean>,
-  index = 0,
-  initialVisible = false,
-): CSSProperties => {
-  const isVisible = initialVisible || visibleSections[section];
-  const delay = index * animationConfig.stagger;
+const Envelope = ({
+  subtitle,
+  groom,
+  bride,
+  date,
+  openLabel,
+  onOpen,
+}: EnvelopeProps) => {
+  const [stage, setStage] = useState(0);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 
-  return {
-    opacity: isVisible ? 1 : 0,
-    transform: isVisible
-      ? "translateY(0) rotate(0deg) scale(1)"
-      : "translateY(84px) rotate(-5deg) scale(0.94)",
-    filter: isVisible ? "blur(0px)" : "blur(10px)",
-    transition: `opacity ${animationConfig.duration}ms ${animationConfig.easing}, transform ${animationConfig.duration}ms ${animationConfig.easing}, filter ${animationConfig.duration}ms ${animationConfig.easing}`,
-    transitionDelay: `${delay}ms`,
-    animation: isVisible
-      ? `artReveal ${animationConfig.duration}ms ${animationConfig.easing} both`
-      : undefined,
-    animationDelay: isVisible ? `${delay}ms` : undefined,
-    willChange: "opacity, transform, filter",
+  const open = () => {
+    if (stage > 0) return;
+    setStage(1);
+    onOpen?.();
+    timers.current = [
+      window.setTimeout(() => setStage(2), 1000),
+      window.setTimeout(() => setStage(3), 2700),
+      window.setTimeout(() => setStage(4), 5300),
+    ];
   };
+
+  const sink = stage >= 3 ? "is-sunk" : "";
+  const inText = stage >= 3 ? "is-in" : "";
+  const cardClass = stage >= 3 ? "card-front" : stage === 2 ? "card-peek" : "";
+  const heartPath =
+    "M12 21C5 15.5 2.5 12 2.5 8.6 2.5 6 4.5 4.2 6.8 4.2c1.9 0 3.7 1.1 5.2 3.2 1.5-2.1 3.3-3.2 5.2-3.2 2.3 0 4.3 1.8 4.3 4.4C21.5 12 19 15.5 12 21Z";
+
+  const hearts = [
+    { x: "-90px", r: "-18deg", d: "0s", s: 1 },
+    { x: "-40px", r: "10deg", d: "0.08s", s: 0.7 },
+    { x: "10px", r: "-6deg", d: "0.16s", s: 1.2 },
+    { x: "60px", r: "16deg", d: "0.04s", s: 0.8 },
+    { x: "105px", r: "-12deg", d: "0.2s", s: 1 },
+    { x: "-65px", r: "22deg", d: "0.28s", s: 0.6 },
+    { x: "85px", r: "-20deg", d: "0.32s", s: 0.7 },
+  ];
+
+  return (
+    <div className="env-root">
+      <div className="env-stage">
+        <div className="env-ground" data-open={stage >= 1} />
+        <div className="env-scene">
+          <div className={`env-piece env-back ${sink}`} />
+
+          <div className={`env-card ${cardClass}`}>
+            <div className={`env-card-inner ${inText}`}>
+              <svg
+                className="env-fade env-corner"
+                style={{ ["--d" as string]: "0.6s" }}
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d={heartPath} fill="currentColor" />
+              </svg>
+              <p
+                className="env-fade env-sub"
+                style={{ ["--d" as string]: "0.9s" }}
+              >
+                {subtitle}
+              </p>
+              <h1
+                className="env-name env-wipe"
+                style={{ ["--d" as string]: "1.2s" }}
+              >
+                {groom}
+              </h1>
+              <h1
+                className="env-amp env-fade"
+                style={{ ["--d" as string]: "1.9s" }}
+              >
+                &amp;
+              </h1>
+              <h1
+                className="env-name env-wipe"
+                style={{ ["--d" as string]: "2.2s" }}
+              >
+                {bride}
+              </h1>
+              <svg
+                className="env-fade env-orn"
+                style={{ ["--d" as string]: "3s" }}
+                viewBox="0 0 120 12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 6h48M72 6h48"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                />
+                <path
+                  d="M60 10.5C55 7.5 53 5.8 53 4.2 53 2.8 54.1 2 55.3 2c1.9 0 3.6 1.3 4.7 3 1.1-1.7 2.8-3 4.7-3 1.2 0 2.3.8 2.3 2.2 0 1.6-2 3.3-7 6.3Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <p
+                className="env-fade env-date"
+                style={{ ["--d" as string]: "3.3s" }}
+              >
+                {date}
+              </p>
+            </div>
+          </div>
+
+          <div className={`env-piece env-pocket ${sink}`}>
+            <svg
+              viewBox="0 0 700 500"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="envL" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#b4706d" />
+                  <stop offset="1" stopColor="#c58a85" />
+                </linearGradient>
+                <linearGradient id="envR" x1="1" y1="0" x2="0" y2="0">
+                  <stop offset="0" stopColor="#a8645f" />
+                  <stop offset="1" stopColor="#bf807b" />
+                </linearGradient>
+                <linearGradient id="envB" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#ecd5bf" />
+                  <stop offset="1" stopColor="#d2b59d" />
+                </linearGradient>
+              </defs>
+              <polygon points="0,0 350,275 0,500" fill="url(#envL)" />
+              <polygon points="700,0 350,275 700,500" fill="url(#envR)" />
+              <polygon points="0,500 350,275 700,500" fill="url(#envB)" />
+              <g
+                stroke="rgba(92,14,27,.22)"
+                strokeWidth="1.5"
+                fill="none"
+                strokeLinejoin="round"
+              >
+                <path d="M0 0 350 275 0 500" />
+                <path d="M700 0 350 275 700 500" />
+                <path d="M0 500 350 275 700 500" />
+              </g>
+              <g
+                stroke="rgba(241,227,211,.85)"
+                strokeWidth="2.5"
+                strokeDasharray="7 9"
+                strokeLinecap="round"
+                fill="none"
+              >
+                <path d="M14 30 336 272" />
+                <path d="M686 30 364 272" />
+                <path d="M14 470 336 292" />
+                <path d="M686 470 364 292" />
+                <path d="M14 30V470" />
+                <path d="M686 30V470" />
+                <path d="M30 486H670" />
+              </g>
+            </svg>
+            <svg className="env-sprig" viewBox="0 0 120 90" aria-hidden="true">
+              <path
+                d="M10 82C30 60 48 52 70 46"
+                stroke="#4f5540"
+                strokeWidth="2.5"
+                fill="none"
+                strokeLinecap="round"
+              />
+              <path d="M30 66c-8-8-8-16-4-20 8 2 10 10 4 20Z" fill="#6e7556" />
+              <path d="M46 56c2-10 8-14 14-14 2 8-4 14-14 14Z" fill="#838a6a" />
+              {[
+                [78, 40, "#f1e3d3"],
+                [96, 54, "#dcc29c"],
+                [64, 22, "#b4706d"],
+              ].map(([cx, cy, c], i) => (
+                <g key={i} transform={`translate(${cx} ${cy})`}>
+                  {[0, 72, 144, 216, 288].map((a) => (
+                    <ellipse
+                      key={a}
+                      cy="-7"
+                      rx="4.5"
+                      ry="7"
+                      fill={c as string}
+                      stroke="rgba(92,14,27,.3)"
+                      strokeWidth=".8"
+                      transform={`rotate(${a})`}
+                    />
+                  ))}
+                  <circle r="3.2" fill="#5c0e1b" />
+                </g>
+              ))}
+            </svg>
+          </div>
+
+          <div
+            className={`env-piece env-flapwrap ${stage >= 1 ? "flap-z" : ""} ${sink}`}
+          >
+            <div className={`env-flap ${stage >= 1 ? "flap-open" : ""}`}>
+              <div className="env-flap-face env-flap-out">
+                <svg
+                  viewBox="0 0 700 275"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="envF" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor="#f1e3d3" />
+                      <stop offset="1" stopColor="#d9bba5" />
+                    </linearGradient>
+                  </defs>
+                  <polygon
+                    points="0,0 700,0 350,275"
+                    fill="url(#envF)"
+                    stroke="rgba(92,14,27,.25)"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M26 14 350 244 674 14"
+                    stroke="rgba(255,255,255,.8)"
+                    strokeWidth="2.5"
+                    strokeDasharray="7 9"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </svg>
+              </div>
+              <div className="env-flap-face env-flap-in" />
+            </div>
+          </div>
+
+          <div className={`env-piece env-sealwrap ${sink}`}>
+            <div
+              className={`env-seal ${stage >= 1 ? "seal-broken" : "seal-idle"}`}
+            >
+              <svg
+                className="env-leaves"
+                viewBox="0 0 160 100"
+                aria-hidden="true"
+              >
+                <g fill="#6e7556">
+                  <path d="M80 62C58 68 34 60 18 40 44 32 68 42 80 62Z" />
+                  <path d="M80 62C102 68 126 60 142 40 116 32 92 42 80 62Z" />
+                </g>
+              </svg>
+              <svg
+                className="env-heart-svg"
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+              >
+                <defs>
+                  <radialGradient id="envWax" cx="35%" cy="28%" r="80%">
+                    <stop offset="0" stopColor="#a8404c" />
+                    <stop offset="0.55" stopColor="#6e1424" />
+                    <stop offset="1" stopColor="#450a14" />
+                  </radialGradient>
+                </defs>
+                <path
+                  d="M50 90C19 67 5 49 5 32 5 18 16 8 30 8c9 0 16 5 20 12 4-7 11-12 20-12 14 0 25 10 25 24 0 17-14 35-45 58Z"
+                  fill="url(#envWax)"
+                />
+                <path
+                  d="M50 80C26 61 14 47 14 33c0-9 7-16 16-16 8 0 15 5 20 13"
+                  fill="none"
+                  stroke="rgba(255,255,255,.25)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <text
+                  x="50"
+                  y="55"
+                  textAnchor="middle"
+                  fontFamily="'Pinyon Script', cursive"
+                  fontSize="25"
+                  fill="rgba(241,227,211,.95)"
+                >
+                  L&amp;O
+                </text>
+              </svg>
+            </div>
+          </div>
+
+          {stage >= 1 && (
+            <div className="env-hearts" aria-hidden="true">
+              {hearts.map((h, i) => (
+                <svg
+                  key={i}
+                  viewBox="0 0 24 24"
+                  className="env-heart"
+                  style={
+                    {
+                      "--x": h.x,
+                      "--r": h.r,
+                      "--s": h.s,
+                      animationDelay: h.d,
+                    } as CSSProperties
+                  }
+                >
+                  <path d={heartPath} fill={i % 2 ? "#b4706d" : "#5c0e1b"} />
+                </svg>
+              ))}
+            </div>
+          )}
+
+          {stage === 0 && (
+            <button
+              type="button"
+              className="env-hit"
+              onClick={open}
+              aria-label={openLabel}
+            />
+          )}
+        </div>
+
+        <div className="env-hint-slot">
+          <span className={`env-hint ${stage === 0 ? "" : "is-gone"}`}>
+            {openLabel}
+          </span>
+          <span
+            className={`env-cue ${stage >= 4 ? "is-on" : ""}`}
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <path
+                d="m6 9 6 6 6-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 };
+
+const envelopeCss = `
+.env-root { width: 100%; display: flex; justify-content: center; --ease: cubic-bezier(0.22,0.61,0.36,1); --smooth: cubic-bezier(0.65,0,0.25,1); }
+.env-stage { width: min(560px, 88vw); position: relative; padding-top: clamp(40px,10vh,120px); }
+.env-ground { position: absolute; left: 8%; right: 8%; bottom: 52px; height: 36px; background: radial-gradient(ellipse at center, rgba(92,14,27,0.26), transparent 70%); filter: blur(6px); transition: opacity 1.2s ease, transform 1.2s ease; }
+.env-ground[data-open="true"] { opacity: .3; transform: scaleX(.8); }
+.env-scene { position: relative; width: 100%; aspect-ratio: 7/5; animation: envFloat 7s ease-in-out infinite; }
+@media (max-width: 600px) { .env-scene { aspect-ratio: 6/5; } }
+@keyframes envFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.env-piece { position: absolute; inset: 0; transition: transform 1.5s cubic-bezier(.5,0,.3,1), opacity 1.2s ease .2s; }
+.env-piece.is-sunk { transform: translateY(28%) scale(.94); opacity: 0; pointer-events: none; }
+.env-back { z-index: 0; border-radius: 10px; background: radial-gradient(circle at 10px 10px, rgba(255,255,255,.16) 2px, transparent 2.5px) 0 0/22px 22px, linear-gradient(180deg, #5f6649, #7d8564); box-shadow: 0 26px 60px rgba(92,14,27,.25), 0 4px 10px rgba(92,14,27,.12); }
+.env-pocket { z-index: 3; filter: drop-shadow(0 -2px 6px rgba(92,14,27,.14)); }
+.env-pocket > svg:first-child { width: 100%; height: 100%; display: block; border-radius: 10px; }
+.env-sprig { position: absolute; left: 3%; bottom: 3%; width: 24%; height: auto; overflow: visible; filter: drop-shadow(0 2px 3px rgba(60,20,20,.25)); }
+.env-flapwrap { z-index: 5; perspective: 1600px; height: 55%; bottom: auto; }
+.env-flapwrap.flap-z { animation: flapZ 1.2s steps(1,end) forwards; }
+@keyframes flapZ { 0% { z-index: 5; } 50% { z-index: 1; } 100% { z-index: 1; } }
+.env-flap { position: absolute; inset: 0; transform-origin: top center; transform-style: preserve-3d; }
+.env-flap.flap-open { animation: flapOpen 1.2s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes flapOpen { from { transform: rotateX(0); } to { transform: rotateX(-180deg); } }
+.env-flap-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.env-flap-out svg { width: 100%; height: 100%; display: block; }
+.env-flap-in { clip-path: polygon(0 0,100% 0,50% 100%); background: radial-gradient(circle at 10px 10px, rgba(255,255,255,.18) 2px, transparent 2.5px) 0 0/22px 22px, linear-gradient(180deg, #5f6649, #7d8564); transform: rotateX(180deg); }
+.env-sealwrap { z-index: 6; inset: auto; left: 50%; top: 55%; width: 17%; aspect-ratio: 1; translate: -50% -50%; }
+.env-sealwrap.is-sunk { transform: translateY(34%) scale(.92); }
+.env-seal { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 6px 8px rgba(60,10,20,.4)); }
+.env-heart-svg { width: 100%; height: 100%; display: block; overflow: visible; position: relative; }
+.env-leaves { position: absolute; left: -32%; top: 20%; width: 164%; height: auto; display: block; }
+.seal-idle { animation: sealBeat 1.8s ease-in-out infinite; }
+@keyframes sealBeat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.12); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+.seal-broken { animation: sealBreak .9s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes sealBreak { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.18); opacity: 1; } 100% { transform: translateY(60%) scale(.5); opacity: 0; } }
+.env-hearts { position: absolute; left: 50%; top: 55%; width: 0; height: 0; z-index: 9; pointer-events: none; }
+.env-heart { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; opacity: 0; animation: heartFly 2.2s var(--ease) forwards; }
+@keyframes heartFly { 0% { opacity: 0; transform: translate(0,0) scale(.2) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x),-240px) scale(calc(var(--s)*1.5)) rotate(var(--r)); } }
+.env-card { position: absolute; z-index: 2; left: 6%; right: 6%; top: 8%; bottom: 6%; container-type: inline-size; border-radius: 10px; background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,.7), transparent 60%), var(--cream-soft); box-shadow: 0 10px 30px rgba(92,14,27,.18); transition: transform 1.5s var(--smooth), box-shadow 1.4s ease; }
+.env-card::before { content: ""; position: absolute; inset: 10px; border: 1.5px dashed rgba(110,117,86,.65); border-radius: 6px; pointer-events: none; }
+.env-card.card-peek { transform: translateY(-44%); }
+.env-card.card-front { z-index: 8; transform: translateY(-12%) scale(1.12); transition: transform 1.7s var(--smooth), box-shadow 1.4s ease; box-shadow: 0 30px 70px rgba(92,14,27,.3); }
+.env-card-inner { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6% 8%; color: var(--bordeaux); }
+.env-corner { width: 5cqw; color: var(--rose); margin-bottom: 1.5cqw; }
+.env-sub { font-family: 'Quattrocento', serif; font-style: italic; font-size: clamp(.85rem,3.6cqw,1.1rem); letter-spacing: .06em; margin: 0 0 2cqw; color: var(--mauve); }
+.env-name, .env-amp { font-family: 'Pinyon Script', cursive; font-weight: 400; margin: 0; line-height: 1.05; padding: 0 .25em; letter-spacing: .02em; }
+.env-name { font-size: clamp(2.4rem,15cqw,5.6rem); }
+.env-amp { font-size: clamp(1.4rem,8cqw,2.8rem); color: var(--rose); line-height: .9; }
+.env-orn { width: 28cqw; color: var(--rose); margin: 3cqw 0 2cqw; }
+.env-date { font-family: 'Quattrocento', serif; font-size: clamp(.62rem,2.5cqw,.85rem); letter-spacing: .22em; margin: 0; color: var(--bordeaux); }
+.env-fade { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+.is-in .env-fade { opacity: 1; transform: none; filter: blur(0); transition: opacity 1.1s var(--ease) var(--d), transform 1.1s var(--ease) var(--d), filter 1.1s var(--ease) var(--d); }
+.env-wipe { clip-path: inset(-25% 100% -25% -10%); }
+.is-in .env-wipe { clip-path: inset(-25% -10% -25% -10%); transition: clip-path 1.5s cubic-bezier(.45,.05,.25,1) var(--d); }
+.env-hit { position: absolute; inset: -6%; z-index: 20; background: none; border: 0; cursor: pointer; border-radius: 16px; }
+.env-hit:focus-visible { outline: 2px solid var(--bordeaux); outline-offset: 2px; }
+.env-hint-slot { position: relative; height: 64px; margin-top: 30px; text-align: center; }
+.env-hint, .env-cue { position: absolute; left: 0; right: 0; top: 0; font-family: 'Quattrocento', serif; color: var(--bordeaux); transition: opacity .6s ease; }
+.env-hint { font-size: .95rem; letter-spacing: .12em; animation: hintPulse 2.4s ease-in-out infinite; }
+.env-hint.is-gone { opacity: 0; animation: none; }
+@keyframes hintPulse { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
+.env-cue { opacity: 0; display: flex; justify-content: center; }
+.env-cue.is-on { opacity: .8; animation: cueBob 1.8s ease-in-out infinite; }
+@keyframes cueBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .env-scene, .seal-idle, .env-hint, .env-cue.is-on, .env-heart { animation: none !important; }
+  .env-flap.flap-open, .seal-broken { animation-duration: .01s !important; }
+  .env-piece, .env-card, .is-in .env-fade, .is-in .env-wipe { transition-duration: .01s !important; transition-delay: 0s !important; }
+}
+`;
+
+/* ───────────────────────────── page css ───────────────────────────── */
+
+const pageCss = `
+:root {
+  --bordeaux: #5c0e1b; --rose: #b4706d; --beige: #d2b59d; --cream: #f1e3d3;
+  --champagne: #dcc29c; --sage: #6e7556; --mauve: #8c6168;
+  --cream-soft: #faf3ea; --ink: #3b1a1f;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body, #root { width: 100%; overflow-x: hidden; }
+html { scroll-behavior: smooth; overflow-y: scroll; }
+.page { min-height: 100vh; background: var(--cream); color: var(--ink); font-family: 'Quattrocento', Georgia, serif; font-size: 1.05rem; }
+.script { font-family: 'Pinyon Script', cursive; font-weight: 400; }
+
+.hero { min-height: 100svh; display: flex; align-items: center; justify-content: center; padding: 40px 20px 20px; background: radial-gradient(ellipse at 50% 0%, #faf3ea, var(--cream) 70%); overflow: hidden; }
+
+.block { padding: 84px 24px; text-align: center; position: relative; transition: opacity 1.2s var(--e, ease), transform 1.2s ease; }
+.block.hidden { opacity: 0; transform: translateY(40px); }
+.block-inner { max-width: 760px; margin: 0 auto; }
+.h2 { font-family: 'Pinyon Script', cursive; font-weight: 400; font-size: clamp(2.8rem, 9vw, 4.6rem); line-height: 1.1; color: var(--bordeaux); margin-bottom: 36px; }
+.rule { display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--rose); margin: 0 auto 28px; width: min(260px, 70%); }
+.rule::before, .rule::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .6; }
+.rule svg { width: 14px; height: 14px; }
+
+/* countdown: the one bold, dark moment */
+.countdown { background: var(--bordeaux); color: var(--cream); }
+.countdown .h2 { color: var(--champagne); }
+.countdown .rule { color: var(--champagne); }
+.cd-row { display: flex; justify-content: center; align-items: flex-start; gap: clamp(10px, 4vw, 36px); }
+.cd-item { min-width: 0; flex: 1 1 0; max-width: 150px; padding: 22px 6px 16px; border: 1px solid rgba(220,194,156,.45); border-radius: 999px 999px 18px 18px; background: rgba(241,227,211,.05); }
+.cd-value { font-size: clamp(2.2rem, 9vw, 4rem); line-height: 1; color: var(--cream); font-variant-numeric: tabular-nums; font-weight: 700; }
+.cd-label { margin-top: 10px; font-size: .85rem; letter-spacing: .14em; color: var(--champagne); }
+
+/* details */
+.details { background: var(--cream-soft); }
+.d-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; max-width: 720px; margin: 0 auto; }
+.d-card { padding: 40px 22px 34px; border: 1px solid var(--champagne); outline: 1px solid rgba(180,112,109,.35); outline-offset: -9px; border-radius: 160px 160px 18px 18px; background: var(--cream); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.d-icon { width: 30px; height: 30px; color: var(--sage); }
+.d-label { font-family: 'Pinyon Script', cursive; font-size: 2.2rem; color: var(--mauve); line-height: 1; }
+.d-text { font-size: 1.15rem; line-height: 1.6; color: var(--ink); }
+.d-text a { color: inherit; text-decoration: none; }
+.btn { display: inline-block; margin-top: 10px; padding: 11px 26px; border-radius: 999px; border: 1px solid var(--bordeaux); background: var(--bordeaux); color: var(--cream); font-family: inherit; font-size: 1rem; letter-spacing: .06em; cursor: pointer; text-decoration: none; transition: background .25s, color .25s; }
+.btn:hover, .btn:focus-visible { background: transparent; color: var(--bordeaux); outline: none; }
+.btn.alt { background: transparent; color: var(--bordeaux); }
+.btn.alt:hover, .btn.alt:focus-visible { background: var(--bordeaux); color: var(--cream); }
+
+/* program: timeline */
+.timeline { position: relative; max-width: 560px; margin: 0 auto; text-align: left; padding-left: 8px; }
+.timeline::before { content: ""; position: absolute; left: 86px; top: 8px; bottom: 8px; width: 1px; background: repeating-linear-gradient(to bottom, var(--rose) 0 6px, transparent 6px 12px); }
+.tl-row { display: grid; grid-template-columns: 70px 28px 1fr; align-items: start; gap: 8px; padding: 14px 0; position: relative; }
+.tl-time { font-size: 1.35rem; color: var(--bordeaux); font-weight: 700; text-align: right; line-height: 1.3; }
+.tl-dot { width: 13px; height: 13px; margin: 7px auto 0; border-radius: 50%; background: var(--sage); box-shadow: 0 0 0 4px var(--cream); position: relative; z-index: 1; }
+.tl-title { font-size: 1.15rem; line-height: 1.45; color: var(--ink); padding-top: 2px; }
+
+/* dress code */
+.dress { background: var(--beige); background: linear-gradient(180deg, var(--cream) 0%, #e6d2bf 100%); }
+.dress-card { position: relative; max-width: 960px; margin: 0 auto; padding: 56px 20px 44px; border: 1px solid var(--rose); border-radius: 26px; background: var(--cream-soft); outline: 1px solid rgba(180,112,109,.35); outline-offset: -10px; }
+.dress-kicker { font-size: .95rem; letter-spacing: .5em; color: var(--mauve); padding-left: .5em; }
+.dress-title { font-family: 'Pinyon Script', cursive; font-size: clamp(3.4rem, 13vw, 6.4rem); line-height: 1.05; color: var(--bordeaux); margin: 6px 0 4px; }
+.dress-for { font-size: 1.4rem; letter-spacing: .45em; color: var(--bordeaux); padding-left: .45em; margin-bottom: 14px; }
+.dress-tag { font-style: italic; letter-spacing: .06em; color: var(--mauve); max-width: 34ch; margin: 0 auto 30px; line-height: 1.5; }
+.swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; max-width: 820px; margin: 0 auto; }
+.sw { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.sw-dot { width: 100%; max-width: 92px; aspect-ratio: 1 / 1.02; border-radius: 48% 52% 44% 56% / 55% 46% 54% 45%; box-shadow: inset 0 0 0 1px rgba(92,14,27,.12), 0 6px 14px rgba(92,14,27,.15); }
+.sw:nth-child(even) .sw-dot { border-radius: 54% 46% 56% 44% / 46% 56% 44% 54%; transform: rotate(8deg); }
+.sw-name { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--bordeaux); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .swatches { grid-template-columns: repeat(4, 1fr); row-gap: 22px; }
+  .d-grid { grid-template-columns: 1fr; }
+  .block { padding: 64px 18px; }
+  .timeline::before { left: 78px; }
+  .tl-row { grid-template-columns: 62px 28px 1fr; }
+}
+
+/* gift */
+.gift { background: var(--cream-soft); }
+.gift p { font-size: clamp(1.4rem, 4.4vw, 1.9rem); font-style: italic; line-height: 1.55; color: var(--bordeaux); max-width: 28ch; margin: 0 auto; }
+.gift .heart { color: var(--rose); display: block; font-size: 1.6rem; margin-top: 14px; font-style: normal; }
+
+/* upload */
+.upload-card { max-width: 640px; margin: 0 auto; padding: 44px 28px; border: 1px solid var(--champagne); border-radius: 22px; background: var(--cream); }
+.upload-card h3 { font-family: 'Pinyon Script', cursive; font-weight: 400; font-size: clamp(2.4rem, 8vw, 3.4rem); color: var(--bordeaux); margin-bottom: 18px; line-height: 1.1; }
+.upload-card p { line-height: 1.7; color: var(--ink); margin-bottom: 26px; }
+.upload-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.upload-actions .btn { width: min(280px, 100%); margin: 0; }
+
+.footer { padding: 26px 14px; text-align: center; background: var(--bordeaux); color: var(--champagne); font-size: .9rem; letter-spacing: .06em; }
+
+/* controls */
+.controls { position: fixed; right: 12px; bottom: 12px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 24px); }
+.pill { border: 1px solid rgba(92,14,27,.25); border-radius: 999px; background: rgba(250,243,234,.8); backdrop-filter: blur(12px); color: var(--bordeaux); box-shadow: 0 6px 18px rgba(92,14,27,.12); cursor: pointer; font-family: inherit; }
+.mute { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; padding: 0; }
+.mute.hint { width: auto; display: inline-flex; gap: 6px; padding: 0 14px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.mute svg { width: 18px; height: 18px; display: block; flex-shrink: 0; }
+.mute.hint svg { width: 14px; height: 14px; }
+.lang { display: flex; gap: 4px; padding: 4px; }
+.lang button { border: 0; border-radius: 999px; padding: 4px 9px; background: transparent; color: var(--mauve); cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 700; letter-spacing: .08em; }
+.lang button[aria-pressed="true"] { background: var(--bordeaux); color: var(--cream); }
+.controls button:focus-visible, .btn:focus-visible { outline: 2px solid var(--bordeaux); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .block { transition: none; } .block.hidden { opacity: 1; transform: none; } }
+`;
+
+/* ───────────────────────── main component ───────────────────────── */
+
+const heartSvg = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M12 21C5 15.5 2.5 12 2.5 8.6 2.5 6 4.5 4.2 6.8 4.2c1.9 0 3.7 1.1 5.2 3.2 1.5-2.1 3.3-3.2 5.2-3.2 2.3 0 4.3 1.8 4.3 4.4C21.5 12 19 15.5 12 21Z"
+      fill="currentColor"
+    />
+  </svg>
+);
 
 const Invitation = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioStartedRef = useRef(false);
   const [timeLeft, setTimeLeft] = useState(() => getTimeLeft());
   const [isMuted, setIsMuted] = useState(false);
-  const [showAudioHint, setShowAudioHint] = useState(true);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [language, setLanguage] = useState<Language>("en");
-  const [photosAlbumUrl, setPhotosAlbumUrl] = useState(
-    "https://example.com/demo/photos",
-  );
-  const [videosAlbumUrl, setVideosAlbumUrl] = useState(
-    "https://example.com/demo/videos",
-  );
-  const currentCopy = translations[language];
-  const [visibleSections, setVisibleSections] = useState<
-    Record<SectionKey, boolean>
-  >({
-    hero: true,
+  const photosAlbumUrl = "https://example.com/luna-orion-photos";
+  const videosAlbumUrl = "https://example.com/luna-orion-videos";
+  const t = translations[language];
+
+  const [seen, setSeen] = useState<Record<SectionKey, boolean>>({
     countdown: false,
     details: false,
-    photo: false,
     program: false,
+    dress: false,
     gift: false,
     upload: false,
-    footer: true,
   });
-  const [heroStage, setHeroStage] = useState(0);
-  const sectionRefs = useRef<Record<SectionKey, HTMLElement | null>>({
-    hero: null,
+  const refs = useRef<Record<SectionKey, HTMLElement | null>>({
     countdown: null,
     details: null,
-    photo: null,
     program: null,
+    dress: null,
     gift: null,
     upload: null,
-    footer: null,
   });
 
   useEffect(() => {
@@ -227,88 +683,36 @@ const Invitation = () => {
   }, [language]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setTimeLeft(getTimeLeft());
-    }, 1000);
-
+    const timer = window.setInterval(() => setTimeLeft(getTimeLeft()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          const section = entry.target.getAttribute(
-            "data-section",
-          ) as SectionKey | null;
-          if (!section) return;
-
-          setVisibleSections((prev) => {
-            if (prev[section] === entry.isIntersecting) return prev;
-            return { ...prev, [section]: entry.isIntersecting };
-          });
+        entries.forEach((e) => {
+          const s = e.target.getAttribute("data-section") as SectionKey | null;
+          if (s && e.isIntersecting) {
+            setSeen((p) => (p[s] ? p : { ...p, [s]: true }));
+          }
         });
       },
-      {
-        threshold: 0.2,
-        rootMargin: "0px 0px -40px 0px",
-      },
+      { threshold: 0.15 },
     );
-
-    sectionOrder.forEach((section) => {
-      const node = sectionRefs.current[section];
-      if (node) observer.observe(node);
+    sectionOrder.forEach((s) => {
+      const n = refs.current[s];
+      if (n) observer.observe(n);
     });
-
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    const timers = [
-      window.setTimeout(() => setHeroStage(1), 250),
-      window.setTimeout(() => setHeroStage(2), 700),
-      window.setTimeout(() => setHeroStage(3), 2200),
-    ];
-
-    return () => timers.forEach(window.clearTimeout);
-  }, []);
-
-  // Keep the <audio> element's muted state in sync with isMuted.
-  // No autoplay attempts here — playback only ever starts from an
-  // explicit tap on the "Tap to start music" button (see startMusic).
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.muted = isMuted;
+    if (audioRef.current) audioRef.current.muted = isMuted;
   }, [isMuted]);
-
-  // Auto-start music on desktop after hero animations complete or on first scroll
-  useEffect(() => {
-    const autoStartMusicOnScroll = () => {
-      if (!audioStartedRef.current) {
-        void startMusic();
-      }
-      window.removeEventListener("scroll", autoStartMusicOnScroll);
-    };
-
-    const autoStartTimer = window.setTimeout(() => {
-      if (!audioStartedRef.current) {
-        void startMusic();
-      }
-    }, 2500);
-
-    window.addEventListener("scroll", autoStartMusicOnScroll, { once: true });
-
-    return () => {
-      window.clearTimeout(autoStartTimer);
-      window.removeEventListener("scroll", autoStartMusicOnScroll);
-    };
-  }, []);
 
   const startMusic = async () => {
     const audio = audioRef.current;
     if (!audio) return;
-
     try {
       audio.volume = 0.25;
       audio.muted = false;
@@ -318,66 +722,37 @@ const Invitation = () => {
       audioStartedRef.current = true;
       setIsMuted(false);
       setHasInteracted(true);
-      setShowAudioHint(false);
     } catch {
-      // Playback was blocked (e.g. browser restriction) — keep the
-      // "Tap to start music" hint visible so the user can try again.
       audioStartedRef.current = false;
     }
   };
 
-  const toggleMute = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    audio.muted = !audio.muted;
-    setIsMuted(audio.muted);
-  };
-
-  const handleAudioControlClick = () => {
+  const handleAudioClick = () => {
     if (!audioStartedRef.current) {
       void startMusic();
       return;
     }
-
-    toggleMute();
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = !audio.muted;
+    setIsMuted(audio.muted);
   };
 
-  const showTapHint = showAudioHint && !hasInteracted;
-
-  const mapsUrl = "https://example.com/demo/maps";
-  const calendarUrl = [
-    "https://www.google.com/calendar/render?action=TEMPLATE",
-    `text=${encodeURIComponent("Wedding of Alex & Jamie")}`,
-    "dates=20270612T180000/20270612T210000",
-    `details=${encodeURIComponent(
-      "Join us for our wedding celebration at Rose Garden Hall.",
-    )}`,
-    `location=${encodeURIComponent("Rose Garden Hall, Example District")}`,
-    "sf=true",
-    "output=xml",
-  ].join("&");
-
-  const openPhotosAlbum = () => {
-    window.open(photosAlbumUrl, "_blank", "noopener,noreferrer");
-  };
-
-  const openVideosAlbum = () => {
-    window.open(videosAlbumUrl, "_blank", "noopener,noreferrer");
-  };
-
-  const openGoogleMaps = () => {
-    window.open(mapsUrl, "_blank", "noopener,noreferrer");
-  };
-
-  const addCalendarReminder = () => {
-    window.open(calendarUrl, "_blank", "noopener,noreferrer");
-  };
+  const showTapHint = !hasInteracted;
+  const openUrl = (url: string) =>
+    window.open(url, "_blank", "noopener,noreferrer");
+  const sec = (key: SectionKey) => ({
+    ref: (n: HTMLElement | null) => {
+      refs.current[key] = n;
+    },
+    "data-section": key,
+    className: `block ${key} ${seen[key] ? "" : "hidden"}`,
+  });
 
   return (
     <>
       <link
-        href="https://fonts.googleapis.com/css2?family=Quattrocento:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Quattrocento:wght@400;700&display=swap"
         rel="stylesheet"
       />
       <audio
@@ -387,151 +762,41 @@ const Invitation = () => {
         preload="auto"
         style={{ display: "none" }}
       />
-      <style>{`
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body, #root { width: 100%; min-width: 100%; overflow-x: hidden; }
+      <style>{pageCss + envelopeCss}</style>
 
-        html { scroll-behavior: smooth; overflow-y: scroll; }
-        body { width: 100%; overflow-x: hidden; }
-        main { width: 100%; overflow-x: hidden; }
-
-        @keyframes artReveal {
-          from {
-            opacity: 0;
-            transform: translateY(84px) rotate(-5deg) scale(0.94);
-            filter: blur(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) rotate(0deg) scale(1);
-            filter: blur(0px);
-          }
-        }
-
-        @keyframes heroPulse {
-          0%, 100% {
-            transform: scale(1);
-            filter: brightness(1);
-          }
-          50% {
-            transform: scale(1.01);
-            filter: brightness(1.05);
-          }
-        }
-
-        @keyframes floatLift {
-          0%, 100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-12px);
-          }
-        }
-
-        @import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Quattrocento:wght@300;400;700&display=swap');
-        
-        @media (max-width: 768px) {
-          .section-hero { padding: 40px 20px !important; }
-          .section { padding: 40px 20px !important; overflow-x: hidden !important; }
-          footer { padding: 40px 20px !important; }
-          .program-grid { grid-template-columns: 1fr !important; }
-          .controls {
-            right: 8px !important;
-            bottom: 8px !important;
-            max-width: calc(100vw - 16px) !important;
-            padding: 4px !important;
-            flex-direction: column !important;
-            gap: 6px !important;
-            align-items: flex-end !important;
-          }
-          .language-switcher {
-            max-width: 100% !important;
-            padding: 2px !important;
-            gap: 2px !important;
-          }
-          .language-switcher button {
-            padding: 3px 6px !important;
-            font-size: 0.65rem !important;
-          }
-          .details-grid { grid-template-columns: 1fr !important; }
-          .countdown-grid { flex-wrap: nowrap !important; gap: 6px !important; }
-          .countdown-item { flex: 1 1 0 !important; min-width: 0 !important; padding: 8px 4px !important; }
-          .countdown-separator { margin: 12px 0 0 !important; }
-          .rsvp-container { padding: 30px 20px !important; }
-          .hero-section { min-height: 700px !important; }
-          .audio-hint { display: flex !important; }
-          .program-section-wrapper {
-            grid-template-columns: 1fr !important;
-            gap: 24px !important;
-          }
-          .program-image-wrapper {
-            order: -1 !important;
-            justify-content: center !important;
-          }
-          .program-image {
-            max-width: 320px !important;
-          }
-          .program-details {
-            padding: 0 !important;
-          }
-          .couple-names {
-            white-space: normal !important;
-            font-size: clamp(3.5rem, 16vw, 6.5rem) !important;
-            margin: 0 !important;
-          }
-          .hero-section .couple-names-container {
-            flex-direction: column !important;
-            gap: 0 !important;
-          }
-          h2 {
-            font-size: clamp(1.8rem, 6vw, 3.2rem) !important;
-          }
-        }
-      `}</style>
-
-      <div style={styles.page}>
-        <div style={styles.controls} className="controls">
+      <div className="page">
+        <div className="controls">
           <button
             type="button"
-            className="audio-hint"
-            onClick={handleAudioControlClick}
+            onClick={handleAudioClick}
+            className={`pill mute ${showTapHint ? "hint" : ""}`}
             aria-label={
               showTapHint
-                ? "Tap to start music"
+                ? t.startMusicLabel
                 : isMuted
-                  ? currentCopy.unmuteLabel
-                  : currentCopy.muteLabel
+                  ? t.unmuteLabel
+                  : t.muteLabel
             }
-            style={{
-              ...styles.muteButton,
-              ...(showTapHint ? styles.audioHint : {}),
-            }}
           >
             {showTapHint ? (
               <>
-                <svg
-                  viewBox="0 0 24 24"
-                  style={styles.tapHintIcon}
-                  aria-hidden="true"
-                >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     d="M4 9.5v5h3.5l4.5 3.5V6L7.5 9.5H4Zm9.3 0.7a3.9 3.9 0 0 1 0 4.6 1.1 1.1 0 0 0 1.8 1.2 5.9 5.9 0 0 0 0-7.1 1.1 1.1 0 0 0-1.8 1.2Z"
                     fill="currentColor"
                   />
                 </svg>
-                Tap to start music
+                {t.startMusicLabel}
               </>
             ) : isMuted ? (
-              <svg viewBox="0 0 24 24" style={styles.icon} aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M4 9.5v5h3.5l4.5 3.5V6L7.5 9.5H4Zm11.4 1.2 1.2-1.2-1.2-1.2 1.2-1.2 1.2 1.2 1.2-1.2 1.2 1.2-1.2 1.2 1.2 1.2-1.2 1.2-1.2-1.2-1.2 1.2-1.2-1.2Z"
                   fill="currentColor"
                 />
               </svg>
             ) : (
-              <svg viewBox="0 0 24 24" style={styles.icon} aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M4 9.5v5h3.5l4.5 3.5V6L7.5 9.5H4Zm9.3 0.7a3.9 3.9 0 0 1 0 4.6 1.1 1.1 0 0 0 1.8 1.2 5.9 5.9 0 0 0 0-7.1 1.1 1.1 0 0 0-1.8 1.2Zm2.2-2.3a8.1 8.1 0 0 1 0 10.2 1.1 1.1 0 0 0 1.8 1.2 10.2 10.2 0 0 0 0-12.7 1.1 1.1 0 0 0-1.8 1.2Z"
                   fill="currentColor"
@@ -539,1079 +804,198 @@ const Invitation = () => {
               </svg>
             )}
           </button>
-          <div
-            role="group"
-            aria-label={currentCopy.languageLabel}
-            style={styles.languageSwitcher}
-            className="language-switcher"
-          >
-            <button
-              type="button"
-              onClick={() => setLanguage("en")}
-              aria-pressed={language === "en"}
-              style={{
-                ...styles.languageOption,
-                ...(language === "en" ? styles.languageOptionActive : {}),
-              }}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage("fr")}
-              aria-pressed={language === "fr"}
-              style={{
-                ...styles.languageOption,
-                ...(language === "fr" ? styles.languageOptionActive : {}),
-              }}
-            >
-              FR
-            </button>
+          <div role="group" aria-label={t.languageLabel} className="pill lang">
+            {(["en", "fr"] as Language[]).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setLanguage(l)}
+                aria-pressed={language === l}
+              >
+                {l.toUpperCase()}
+              </button>
+            ))}
           </div>
         </div>
+
         <main>
-          {/* Hero Section with Background Image */}
-          <section
-            ref={(node) => {
-              sectionRefs.current.hero = node;
-            }}
-            data-section="hero"
-            style={styles.heroSection}
-            className="section-hero hero-section"
-          >
-            <div
-              style={{
-                ...styles.heroBackground,
-                ...getHeroBackgroundStyle(heroStage),
-              }}
+          <section className="hero">
+            <Envelope
+              subtitle={t.heroSubtitle}
+              groom="Luna"
+              bride="Orion"
+              date={t.heroDate}
+              openLabel={t.openLabel}
+              onOpen={() => void startMusic()}
             />
-            <div style={styles.heroOverlay}></div>
-            <div style={styles.heroContent}>
-              <p
-                style={{
-                  ...styles.heroSubtitle,
-                  ...getHeroPartStyle(1, heroStage, 0, "subtitle"),
-                }}
-              >
-                {currentCopy.heroSubtitle}
-              </p>
-              <div
-                style={styles.coupleNamesContainer}
-                className="couple-names-container"
-              >
-                <h1
-                  style={{
-                    ...styles.coupleNames,
-                    ...getHeroPartStyle(2, heroStage, 0, "name"),
-                  }}
-                  className="couple-names"
-                >
-                  Alex
-                </h1>
-                <h1
-                  style={{
-                    ...styles.coupleNames,
-                    ...getHeroPartStyle(2, heroStage, 0, "name"),
-                  }}
-                  className="couple-names"
-                >
-                  &amp;
-                </h1>
-                <h1
-                  style={{
-                    ...styles.coupleNames,
-                    ...getHeroPartStyle(2, heroStage, 0, "name"),
-                  }}
-                  className="couple-names"
-                >
-                  Jamie
-                </h1>
-              </div>
-              <p
-                style={{
-                  ...styles.heroSubtitle,
-                  ...getHeroPartStyle(3, heroStage, 0, "date"),
-                }}
-              >
-                {currentCopy.heroDate}
-              </p>
-            </div>
           </section>
 
-          {/* Countdown Section */}
-          <section
-            ref={(node) => {
-              sectionRefs.current.countdown = node;
-            }}
-            data-section="countdown"
-            style={{
-              ...styles.section,
-              ...getRevealStyles("countdown", visibleSections, 0),
-            }}
-          >
-            <div
-              style={{
-                ...styles.storyContainer,
-                ...getRevealStyles("countdown", visibleSections, 1),
-              }}
-            >
-              <h2
-                style={{
-                  ...styles.sectionHeading,
-                  ...getRevealStyles("countdown", visibleSections, 2),
-                }}
-              >
-                {currentCopy.countdownHeading}
-              </h2>
-              <div style={styles.countdownGrid} className="countdown-grid">
-                {[
-                  {
-                    label: currentCopy.countdownLabels[0],
-                    value: timeLeft.days,
-                  },
-                  {
-                    label: currentCopy.countdownLabels[1],
-                    value: timeLeft.hours,
-                  },
-                  {
-                    label: currentCopy.countdownLabels[2],
-                    value: timeLeft.minutes,
-                  },
-                ].flatMap((item, index, list) => {
-                  const elements = [
-                    <div
-                      key={item.label}
-                      className="countdown-item"
-                      style={{
-                        ...styles.countdownItem,
-                        ...getRevealStyles(
-                          "countdown",
-                          visibleSections,
-                          3 + index,
-                        ),
-                      }}
-                    >
-                      <div style={styles.countdownValue}>
-                        {String(item.value).padStart(2, "0")}
+          {/* Countdown */}
+          <section {...sec("countdown")}>
+            <div className="block-inner">
+              <h2 className="h2">{t.countdownHeading}</h2>
+              <div className="cd-row">
+                {[timeLeft.days, timeLeft.hours, timeLeft.minutes].map(
+                  (v, i) => (
+                    <div className="cd-item" key={t.countdownLabels[i]}>
+                      <div className="cd-value">
+                        {String(v).padStart(2, "0")}
                       </div>
-                      <div style={styles.countdownLabel}>{item.label}</div>
-                    </div>,
-                  ];
-
-                  if (index < list.length - 1) {
-                    elements.push(
-                      <div
-                        key={`${item.label}-sep`}
-                        className="countdown-separator"
-                        style={styles.countdownSeparator}
-                      >
-                        :
-                      </div>,
-                    );
-                  }
-
-                  return elements;
-                })}
+                      <div className="cd-label">{t.countdownLabels[i]}</div>
+                    </div>
+                  ),
+                )}
               </div>
             </div>
           </section>
 
-          {/* Details Section */}
-          <section
-            ref={(node) => {
-              sectionRefs.current.details = node;
-            }}
-            data-section="details"
-            style={{
-              ...styles.section,
-              ...getRevealStyles("details", visibleSections, 0),
-            }}
-          >
-            <h2
-              style={{
-                ...styles.sectionHeading,
-                ...getRevealStyles("details", visibleSections, 1),
-              }}
-            >
-              {currentCopy.detailsHeading}
-            </h2>
-            <div
-              style={{
-                ...styles.detailFrame,
-                ...getRevealStyles("details", visibleSections, 2),
-              }}
-            >
-              <div
-                style={{
-                  ...styles.detailCardRow,
-                  marginTop: "35px",
-                  ...getRevealStyles("details", visibleSections, 3),
-                }}
-              >
-                <span style={styles.detailLabel}>
-                  {currentCopy.locationLabel}
-                </span>
-                <svg
-                  viewBox="0 0 24 24"
-                  style={styles.detailIcon}
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 2.5C8.962 2.5 6.5 4.96 6.5 8c0 4.66 5.5 11.23 5.5 11.23S17.5 12.66 17.5 8c0-3.04-2.46-5.5-5.5-5.5Zm0 7.75a2.25 2.25 0 1 1 0-4.5 2.25 2.25 0 0 1 0 4.5Z"
-                    fill="currentColor"
-                  />
-                </svg>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={styles.detailLink}
-                >
-                  {currentCopy.locationTitle}
-                  <br />
-                  {currentCopy.locationSubtitle}
-                </a>
-                <button
-                  type="button"
-                  style={{ ...styles.detailButton, width: "min(130px, 100%)" }}
-                  onClick={openGoogleMaps}
-                >
-                  {currentCopy.mapsButtonLabel}
-                </button>
-              </div>
-
-              <div
-                style={{
-                  ...styles.detailCardRow,
-                  marginBottom: "35px",
-                  ...getRevealStyles("details", visibleSections, 4),
-                }}
-              >
-                <span style={styles.detailLabel}>{currentCopy.dateLabel}</span>
-                <svg
-                  viewBox="0 0 24 24"
-                  style={styles.detailIcon}
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="8"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  />
-                  <path
-                    d="M12 7.5v4.5l3 1.8"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span style={styles.detailText}>
-                  {currentCopy.dateText[0]}
-                  <br />
-                  {currentCopy.dateText[1]}
-                </span>
-                {/* <button
-                  type="button"
-                  style={styles.detailButton}
-                  onClick={addCalendarReminder}
-                >
-                  {currentCopy.calendarButtonLabel}
-                </button> */}
-              </div>
-            </div>
-          </section>
-
-          {/* Program Section */}
-          <section
-            ref={(node) => {
-              sectionRefs.current.program = node;
-            }}
-            data-section="program"
-            style={{
-              ...styles.section,
-              ...getRevealStyles("program", visibleSections, 0),
-            }}
-          >
-            <h2
-              style={{
-                ...styles.sectionHeading,
-                marginBottom: "24px",
-                ...getRevealStyles("program", visibleSections, 1),
-              }}
-            >
-              {currentCopy.programHeading}
-            </h2>
-
-            <div
-              style={styles.programSectionWrapper}
-              className="program-section-wrapper"
-            >
-              <div
-                style={{
-                  ...styles.programImageWrapper,
-                  ...getRevealStyles("program", visibleSections, 2),
-                }}
-                className="program-image-wrapper"
-              >
-                <img
-                  src={publicAssets.programCake}
-                  alt="Cake"
-                  style={styles.programImage}
-                />
-              </div>
-
-              <div
-                style={{
-                  ...styles.programDetails,
-                  ...getRevealStyles("program", visibleSections, 3),
-                }}
-                className="program-details"
-              >
-                {currentCopy.programItems.map((item, index, list) => (
-                  <div
-                    key={item.time}
-                    style={{
-                      ...styles.programDetailRow,
-                      opacity: visibleSections["program"] ? 1 : 0,
-                      transform: visibleSections["program"]
-                        ? "translateY(0) rotate(0deg) scale(1)"
-                        : "translateY(84px) rotate(-5deg) scale(0.94)",
-                      filter: visibleSections["program"]
-                        ? "blur(0px)"
-                        : "blur(10px)",
-                      transition: `opacity ${animationConfig.duration}ms ${animationConfig.easing}, transform ${animationConfig.duration}ms ${animationConfig.easing}, filter ${animationConfig.duration}ms ${animationConfig.easing}`,
-                      transitionDelay: `${(4 + index) * animationConfig.stagger * 1.4}ms`,
-                      willChange: "opacity, transform, filter",
-                    }}
+          {/* Details */}
+          <section {...sec("details")}>
+            <div className="block-inner">
+              <h2 className="h2">{t.detailsHeading}</h2>
+              <div className="d-grid">
+                <div className="d-card">
+                  <svg
+                    className="d-icon"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
                   >
-                    <span style={styles.programTime}>{item.time}</span>
-                    <span style={styles.programTitle}>{item.title}</span>
-                    {index < list.length - 1 && (
-                      <div style={styles.programDivider}></div>
-                    )}
+                    <path
+                      d="M12 2.5C8.962 2.5 6.5 4.96 6.5 8c0 4.66 5.5 11.23 5.5 11.23S17.5 12.66 17.5 8c0-3.04-2.46-5.5-5.5-5.5Zm0 7.75a2.25 2.25 0 1 1 0-4.5 2.25 2.25 0 0 1 0 4.5Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span className="d-label">{t.locationLabel}</span>
+                  <a
+                    className="d-text"
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t.locationTitle}
+                    <br />
+                    {t.locationSubtitle}
+                  </a>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => openUrl(mapsUrl)}
+                  >
+                    {t.mapsButtonLabel}
+                  </button>
+                </div>
+                <div className="d-card">
+                  <svg
+                    className="d-icon"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="8"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    />
+                    <path
+                      d="M12 7.5v4.5l3 1.8"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="d-label">{t.dateLabel}</span>
+                  <span className="d-text">
+                    {t.dateText[0]}
+                    <br />
+                    {t.dateText[1]}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Program */}
+          <section {...sec("program")}>
+            <div className="block-inner">
+              <h2 className="h2">{t.programHeading}</h2>
+              <div className="timeline">
+                {t.programItems.map((item) => (
+                  <div className="tl-row" key={item.time}>
+                    <span className="tl-time">{item.time}</span>
+                    <span className="tl-dot" />
+                    <span className="tl-title">{item.title}</span>
                   </div>
                 ))}
               </div>
             </div>
           </section>
 
-          {/* Gift Registry Section */}
-          <section
-            ref={(node) => {
-              sectionRefs.current.gift = node;
-            }}
-            data-section="gift"
-            style={{
-              ...styles.section,
-              ...getRevealStyles("gift", visibleSections, 0),
-            }}
-          >
-            <div
-              style={{
-                ...styles.giftContainer,
-                ...getRevealStyles("gift", visibleSections, 1),
-              }}
-            >
-              <p
-                style={{
-                  ...styles.presenceText,
-                  ...getRevealStyles("gift", visibleSections, 2),
-                }}
-              >
-                {currentCopy.giftText}
-                <span style={styles.giftHeart}>♥</span>
-              </p>
-            </div>
-          </section>
-
-          {/* upload Section */}
-          <section
-            ref={(node) => {
-              sectionRefs.current.upload = node;
-            }}
-            data-section="upload"
-            style={styles.section}
-          >
-            <div style={styles.storyContainer}>
-              <div style={styles.uploadCard}>
-                <h3 style={styles.uploadHeading}>
-                  {currentCopy.uploadHeading}
-                </h3>
-                <p style={styles.uploadDescription}>
-                  {currentCopy.uploadDescription}
-                </p>
-
-                <div style={styles.uploadActions}>
-                  <button
-                    type="button"
-                    onClick={openPhotosAlbum}
-                    style={styles.photosButton}
-                  >
-                    {currentCopy.photosButtonLabel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openVideosAlbum}
-                    style={styles.photosButton}
-                  >
-                    {currentCopy.videosButtonLabel}
-                  </button>
-                </div>
+          {/* Dress code */}
+          <section {...sec("dress")}>
+            <div className="dress-card">
+              <div className="dress-kicker">{t.dressKicker.toUpperCase()}</div>
+              <h2 className="dress-title">{t.dressHeading}</h2>
+              <div className="dress-for">{t.dressFor.toUpperCase()}</div>
+              <p className="dress-tag">{t.dressTagline}</p>
+              <div className="swatches">
+                {palette.map((c) => (
+                  <div className="sw" key={c.key}>
+                    <span
+                      className="sw-dot"
+                      style={{
+                        background:
+                          c.key === "champagne"
+                            ? `linear-gradient(135deg, #e9d4b0, ${c.hex} 50%, #cfae82)`
+                            : c.hex,
+                      }}
+                    />
+                    <span className="sw-name">{c[language]}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </section>
 
-          {/* Footer */}
-          <footer
-            ref={(node) => {
-              sectionRefs.current.footer = node;
-            }}
-            data-section="footer"
-            style={styles.footer}
-          >
-            <p style={styles.footerText}>{currentCopy.footerText}</p>
-          </footer>
+          {/* Gift */}
+          <section {...sec("gift")}>
+            <div className="block-inner gift">
+              <p>{t.giftText}</p>
+              <span className="heart">♥</span>
+            </div>
+          </section>
+
+          {/* Upload */}
+          <section {...sec("upload")}>
+            <div className="upload-card">
+              <h3>{t.uploadHeading}</h3>
+              <p>{t.uploadDescription}</p>
+              <div className="upload-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => openUrl(photosAlbumUrl)}
+                >
+                  {t.photosButtonLabel}
+                </button>
+                <button
+                  type="button"
+                  className="btn alt"
+                  onClick={() => openUrl(videosAlbumUrl)}
+                >
+                  {t.videosButtonLabel}
+                </button>
+              </div>
+            </div>
+          </section>
         </main>
+
+        <footer className="footer">{t.footerText}</footer>
       </div>
     </>
   );
-};
-
-const styles: Record<string, CSSProperties> = {
-  page: {
-    position: "relative",
-    minHeight: "100vh",
-    fontFamily:
-      "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-    color: "#5a4a47",
-    backgroundColor: "#f5ede8",
-    width: "100%",
-  },
-  heroSection: {
-    position: "relative",
-    width: "100%",
-    minHeight: "720px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  heroBackground: {
-    position: "absolute",
-    inset: 0,
-    backgroundImage: `url('${publicAssets.heroBackground}')`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    zIndex: 1,
-    willChange: "filter, opacity",
-  },
-  heroOverlay: {
-    position: "absolute",
-    inset: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-    backdropFilter: "blur(1px)",
-  },
-  heroContent: {
-    position: "relative",
-    zIndex: 10,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "20px",
-    textAlign: "center",
-    width: "100%",
-    height: "100%",
-    padding: "80px 40px",
-    justifyContent: "space-between",
-  },
-  rsvpButton: {
-    padding: "10px 32px",
-    backgroundColor: "transparent",
-    color: "rgba(255, 255, 255, 0.9)",
-    border: "2px solid rgba(255, 255, 255, 0.7)",
-    borderRadius: "2px",
-    fontSize: "0.75rem",
-    fontWeight: "600",
-    letterSpacing: "0.15em",
-    cursor: "pointer",
-    textTransform: "uppercase",
-    transition: "all 0.3s ease",
-  },
-  coupleNames: {
-    fontFamily: "'Pinyon Script', cursive",
-    fontSize: "clamp(3rem, 8vw, 5.5rem)",
-    fontWeight: "400",
-    color: "white",
-    margin: "0",
-    letterSpacing: "0.05em",
-    textShadow: "0 2px 8px rgba(0, 0, 0, 0.2)",
-  },
-  coupleNamesContainer: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: "16px",
-    justifyContent: "center",
-  },
-  heroSubtitle: {
-    fontSize: "0.9rem",
-    color: "rgba(255, 255, 255, 0.95)",
-    fontWeight: "400",
-    letterSpacing: "0.15em",
-    margin: "0",
-    textTransform: "uppercase",
-    textShadow: "0 1px 4px rgba(0, 0, 0, 0.2)",
-  },
-  heroFooter: {
-    display: "flex",
-    justifyContent: "space-between",
-    width: "100%",
-    maxWidth: "700px",
-    paddingTop: "20px",
-  },
-  heroFooterText: {
-    fontSize: "0.8rem",
-    color: "rgba(255, 255, 255, 0.85)",
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
-    fontWeight: "300",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-
-  section: {
-    padding: "60px 40px",
-    maxWidth: "1200px",
-    margin: "0 auto",
-    borderBottom: "1px solid #e8dcd8",
-    width: "100%",
-    overflow: "hidden",
-  },
-  sectionHeading: {
-    fontFamily: "'Quattrocento', serif",
-    fontSize: "clamp(1.8rem, 6vw, 3.2rem)",
-    fontWeight: "300",
-    color: "#3d2f2a",
-    marginBottom: "38px",
-    textAlign: "center",
-    textTransform: "uppercase",
-    wordWrap: "break-word",
-    overflowWrap: "break-word",
-  },
-  photoSection: {
-    width: "100%",
-    padding: "0",
-    margin: "0 auto",
-    overflow: "hidden",
-    backgroundColor: "#efe1da31",
-  },
-  photoOverlay: {
-    position: "relative",
-    width: "100%",
-    height: "520px",
-    overflow: "hidden",
-    backgroundColor: "rgba(60, 35, 25, 0.18)",
-  },
-  photoShade: {
-    position: "absolute",
-    inset: 0,
-    background:
-      "linear-gradient(180deg, rgba(80, 50, 35, 0.26) 0%, rgba(40, 24, 14, 0.60) 100%)",
-    pointerEvents: "none",
-    zIndex: 1,
-  },
-  photoImage: {
-    display: "block",
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-    objectPosition: "center",
-    filter: "brightness(0.66) contrast(1.08)",
-    position: "absolute",
-    inset: 0,
-    zIndex: 0,
-  },
-
-  storyContainer: {
-    maxWidth: "700px",
-    margin: "0 auto",
-    textAlign: "center",
-  },
-  storySubtitle: {
-    fontSize: "1rem",
-    color: "#8b7a72",
-    marginBottom: "20px",
-    fontStyle: "italic",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  storyText: {
-    fontSize: "0.95rem",
-    lineHeight: "1.7",
-    color: "#6a5a52",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  countdownGrid: {
-    display: "flex",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: "12px 6px",
-    marginTop: "32px",
-    maxWidth: "720px",
-    marginLeft: "auto",
-    marginRight: "auto",
-  },
-  countdownItem: {
-    padding: "10px 6px",
-    minWidth: "76px",
-    display: "grid",
-    gap: "4px",
-    textAlign: "center",
-    flex: "0 0 auto",
-  },
-  countdownValue: {
-    fontFamily: "'Roboto Mono', monospace",
-    fontSize: "clamp(2.2rem, 4vw, 4.2rem)",
-    fontWeight: "700",
-    color: "#3d2f2a",
-    marginBottom: "4px",
-    lineHeight: 1,
-  },
-  countdownLabel: {
-    fontSize: "0.78rem",
-    letterSpacing: "0.12em",
-    textTransform: "uppercase",
-    color: countdownAccent,
-    fontWeight: 600,
-  },
-  countdownSeparator: {
-    fontSize: "1.6rem",
-    color: countdownAccent,
-    fontWeight: 700,
-    alignSelf: "flex-start",
-    lineHeight: 1,
-    margin: "25px 8px 0",
-  },
-  countdownNote: {
-    fontSize: "0.96rem",
-    lineHeight: 1.7,
-    color: "#6a5a52",
-    fontFamily: "'Roboto Mono', monospace",
-    maxWidth: "700px",
-    marginLeft: "auto",
-    marginRight: "auto",
-  },
-  uploadCard: {
-    padding: "38px 34px",
-    borderRadius: "28px",
-    backgroundColor: "rgba(255, 250, 247, 0.8)",
-    border: "1px solid rgba(123, 75, 47, 0.16)",
-    boxShadow: "0 16px 40px rgba(90, 74, 71, 0.08)",
-    maxWidth: "760px",
-    marginLeft: "auto",
-    marginRight: "auto",
-    textAlign: "center",
-  },
-  uploadHeading: {
-    fontSize: "2rem",
-    fontWeight: 700,
-    color: "#3d2f2a",
-    marginBottom: "28px",
-    fontFamily: "'Quattrocento', serif",
-  },
-  uploadDescription: {
-    fontSize: "0.85rem",
-    lineHeight: 1.7,
-    color: "#6a5a52",
-    marginBottom: "34px",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  uploadActions: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "20px",
-    marginBottom: "8px",
-  },
-  uploadActionGroup: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-    flex: "1 1 280px",
-  },
-  photosUrlInput: {
-    width: "100%",
-    padding: "10px 12px",
-    borderRadius: "999px",
-    border: "1px solid rgba(90, 74, 71, 0.2)",
-    backgroundColor: "rgba(255, 255, 255, 0.85)",
-    color: "#5a4a47",
-    fontFamily: "'Roboto Mono', monospace",
-    fontSize: "0.9rem",
-  },
-  photosButton: {
-    width: "min(280px, 100%)",
-    padding: "12px 18px",
-    borderRadius: "999px",
-    border: "1px solid rgba(90, 74, 71, 0.2)",
-    background: "linear-gradient(135deg, #7b4b2f 0%, #a46d45 100%)",
-    color: "#fffdf9",
-    cursor: "pointer",
-    fontWeight: 700,
-    fontFamily: "'Roboto Mono', monospace",
-    boxShadow: "0 10px 24px rgba(123, 75, 47, 0.22)",
-    transition: "transform 180ms ease, box-shadow 180ms ease",
-    animation: "floatLift 2.4s ease-in-out infinite",
-  },
-  uploadHint: {
-    fontSize: "0.83rem",
-    lineHeight: 1.6,
-    color: "#8b7a72",
-    marginBottom: "12px",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  uploadStatusBox: {
-    padding: "12px 14px",
-    borderRadius: "16px",
-    backgroundColor: "rgba(123, 75, 47, 0.06)",
-  },
-  uploadStatusLabel: {
-    display: "block",
-    marginBottom: "4px",
-    color: countdownAccent,
-    fontSize: "0.84rem",
-    textTransform: "uppercase",
-    letterSpacing: "0.08em",
-  },
-  uploadStatusText: {
-    fontSize: "0.92rem",
-    lineHeight: 1.6,
-    color: "#5a4a47",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  uploadedFilesBox: {
-    marginTop: "12px",
-    padding: "12px 14px",
-    borderRadius: "16px",
-    backgroundColor: "rgba(255, 255, 255, 0.75)",
-  },
-  uploadedFilesList: {
-    marginTop: "8px",
-    paddingLeft: "18px",
-    display: "grid",
-    gap: "6px",
-  },
-  uploadedFileItem: {
-    color: "#5a4a47",
-    fontSize: "0.9rem",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-
-  programSectionWrapper: {
-    display: "grid",
-    gridTemplateColumns: "minmax(280px, 1fr) minmax(360px, 1.15fr)",
-    gap: "32px",
-    alignItems: "center",
-    justifyContent: "center",
-    maxWidth: "1020px",
-    margin: "0 auto",
-  },
-  programImageWrapper: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  programImage: {
-    width: "100%",
-    maxWidth: "340px",
-    height: "auto",
-    borderRadius: "28px",
-    objectFit: "cover",
-    animation: "floatLift 8s ease-in-out infinite",
-    willChange: "transform",
-  },
-  programDetails: {
-    borderRadius: "28px",
-    padding: "28px 24px",
-    display: "grid",
-    gap: "14px",
-  },
-  programDetailRow: {
-    display: "grid",
-    gridTemplateColumns: "88px 1fr",
-    gap: "10px",
-    alignItems: "center",
-  },
-  programTime: {
-    fontSize: "0.95rem",
-    fontWeight: 600,
-    color: "#7f6b5f",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  programTitle: {
-    fontSize: "0.95rem",
-    lineHeight: "1.6",
-    color: "#4d4039",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  programDivider: {
-    gridColumn: "2 / -1",
-    height: "1px",
-    background: "none",
-    borderBottom: "1px dashed rgba(116, 97, 79, 0.35)",
-    marginTop: "8px",
-  },
-
-  detailSectionWrapper: {
-    display: "none",
-  },
-  detailFrame: {
-    width: "100%",
-    maxWidth: "360px",
-    margin: "0 auto",
-    padding: "44px 24px 44px",
-    backgroundImage: `url('${publicAssets.detailBorder}')`,
-    backgroundRepeat: "no-repeat",
-    backgroundSize: "100% 100%",
-    backgroundPosition: "center",
-    borderRadius: "30px",
-    minHeight: "500px",
-    display: "grid",
-    alignItems: "start",
-    gap: "4px",
-    backgroundColor: "transparent",
-  },
-  detailCard: {
-    width: "100%",
-    padding: "0",
-    backgroundColor: "transparent",
-    borderRadius: "0",
-    border: "none",
-    display: "grid",
-    gap: "0",
-    textAlign: "center",
-  },
-  detailCardRow: {
-    display: "grid",
-    gap: "1px",
-    alignItems: "center",
-    justifyItems: "center",
-  },
-  detailLabel: {
-    fontSize: "1.5rem",
-    fontWeight: 600,
-    marginBottom: "8px",
-    color: "#3d2f2a",
-    letterSpacing: "0.24em",
-    textTransform: "uppercase",
-    fontFamily: "'Quattrocento', serif",
-    justifySelf: "center",
-  },
-  detailText: {
-    fontSize: "0.95rem",
-    lineHeight: "1.75",
-    color: "#5a4a47",
-    fontFamily: "'Roboto Mono', monospace",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "8px",
-    textAlign: "center",
-  },
-  detailIcon: {
-    color: "#8a9479",
-    width: "1.3rem",
-    height: "1.3rem",
-    flexShrink: 0,
-  },
-  detailLink: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "6px",
-    color: "#5a4a47",
-    textDecoration: "none",
-    fontFamily: "'Roboto Mono', monospace",
-    fontWeight: 500,
-    paddingBottom: "2px",
-    textAlign: "center",
-    lineHeight: 1.4,
-  },
-  detailButton: {
-    width: "min(200px, 100%)",
-    padding: "10px 14px",
-    borderRadius: "999px",
-    border: "1px solid rgba(90, 74, 71, 0.2)",
-    background: "linear-gradient(135deg, #7b4b2f 0%, #a46d45 100%)",
-    color: "#fffdf9",
-    cursor: "pointer",
-    fontSize: "0.88rem",
-    fontWeight: 700,
-    fontFamily: "'Roboto Mono', monospace",
-    boxShadow: "0 10px 24px rgba(123, 75, 47, 0.22)",
-    transition: "transform 180ms ease, box-shadow 180ms ease",
-    animation: "floatLift 2.4s ease-in-out infinite",
-    marginTop: "25px",
-  },
-  divider: {
-    width: "100%",
-    height: "1px",
-    backgroundColor: "rgba(90, 74, 71, 0.08)",
-  },
-
-  giftContainer: {
-    maxWidth: "700px",
-    margin: "0 auto",
-    textAlign: "center",
-  },
-  giftText: {
-    fontSize: "0.95rem",
-    lineHeight: "1.7",
-    color: "#6a5a52",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-  giftHeart: {
-    color: countdownAccent,
-    marginLeft: "0.35rem",
-    fontSize: "1.25rem",
-    display: "inline-block",
-  },
-  presenceText: {
-    fontSize: "0.95rem",
-    fontWeight: "500",
-    color: "#5a4a47",
-    fontStyle: "italic",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-
-  contactSection: {
-    padding: "60px 40px",
-    maxWidth: "1200px",
-    margin: "0 auto",
-    textAlign: "center",
-    borderBottom: "1px solid #e8dcd8",
-  },
-  contactInfo: {
-    fontSize: "0.95rem",
-    color: "#5a4a47",
-    marginBottom: "10px",
-    fontFamily: "'Roboto Mono', monospace",
-  },
-
-  footer: {
-    padding: "20px 14px",
-    textAlign: "center",
-    backgroundColor: "#f5ede8",
-    borderTop: "1px solid #e8dcd8",
-    width: "100%",
-    marginTop: "0",
-  },
-  footerText: {
-    fontSize: "0.75rem",
-    color: "#5a4a47",
-    fontWeight: "500",
-    letterSpacing: "0.02em",
-  },
-  audioHint: {
-    position: "relative",
-    border: "1px solid rgba(90, 74, 71, 0.14)",
-    borderRadius: "999px",
-    width: "auto",
-    height: "32px",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "6px",
-    backgroundColor: "rgba(255, 250, 247, 0.32)",
-    backdropFilter: "blur(12px)",
-    color: "rgba(90, 74, 71, 0.9)",
-    fontSize: "0.66rem",
-    fontWeight: 700,
-    letterSpacing: "0.04em",
-    textTransform: "uppercase",
-    boxShadow: "0 6px 18px rgba(90, 74, 71, 0.06)",
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-    padding: "0 14px",
-    lineHeight: 1,
-  },
-  tapHintIcon: {
-    width: "14px",
-    height: "14px",
-    display: "block",
-    flexShrink: 0,
-  },
-  controls: {
-    position: "fixed",
-    right: "12px",
-    bottom: "12px",
-    zIndex: 1000,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-end",
-    gap: "8px",
-    maxWidth: "calc(100vw - 24px)",
-    padding: "8px",
-    borderRadius: "999px",
-    backgroundColor: "transparent",
-    backdropFilter: "none",
-    boxShadow: "none",
-  },
-  languageSwitcher: {
-    display: "flex",
-    gap: "4px",
-    padding: "4px",
-    borderRadius: "999px",
-    backgroundColor: "rgba(255, 250, 247, 0.28)",
-    backdropFilter: "blur(12px)",
-    boxShadow: "0 6px 18px rgba(90, 74, 71, 0.06)",
-    flexWrap: "wrap",
-    justifyContent: "flex-end",
-  },
-  languageOption: {
-    border: "none",
-    borderRadius: "999px",
-    padding: "4px 8px",
-    backgroundColor: "transparent",
-    color: "rgba(90, 74, 71, 0.78)",
-    cursor: "pointer",
-    fontSize: "0.72rem",
-    fontWeight: 600,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
-    transition: "all 180ms ease",
-  },
-  languageOptionActive: {
-    backgroundColor: "rgba(255, 255, 255, 0.62)",
-    color: "#5a4a47",
-    border: "1px solid rgba(90, 74, 71, 0.2)",
-    boxShadow: "0 2px 8px rgba(90, 74, 71, 0.08)",
-  },
-  muteButton: {
-    border: "1px solid rgba(90, 74, 71, 0.14)",
-    borderRadius: "999px",
-    width: "32px",
-    height: "32px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255, 250, 247, 0.32)",
-    backdropFilter: "blur(12px)",
-    color: "rgba(90, 74, 71, 0.9)",
-    cursor: "pointer",
-    fontSize: "1rem",
-    padding: 0,
-    boxShadow: "0 6px 18px rgba(90, 74, 71, 0.06)",
-    transition: "transform 180ms ease, background-color 180ms ease",
-  },
-  icon: {
-    width: "18px",
-    height: "18px",
-    display: "block",
-  },
 };
 
 export default Invitation;
